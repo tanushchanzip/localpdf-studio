@@ -1,0 +1,32 @@
+[project]
+name = "new"
+version = "1.2.0"
+description = "LocalPDF Studio — Offline GPU-accelerated PDF workbench with FastAPI UI, PyWebView desktop mode, and a 26-tool MCP server."
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.165.0",
+    "markitdown[pdf]>=0.1.9",
+    "mcp>=2.3.0",
+    "onnxruntime-gpu[cuda,cudnn]==1.32.0",
+    "pillow>=13.0.0",
+    "pymupdf>=2.2",
+    "pypdf>=7.1.1",
+    "python-multipart>=0.0.34",
+    "pywebview>=6.2.1",
+    "rapidocr-onnxruntime>=1.4.4",
+    "tiktoken>=0.14.0",
+    "uvicorn>=0.54.0",
+]
+
+[dependency-groups]
+dev = [
+    "httpx2>=2.16.2",
+]
+
+[tool.uv]
+required-environments = [
+    "sys_platform == 'win32' and platform_machine == 'AMD64'",
+]
+override-dependencies = [
+    "onnxruntime ; sys_platform == 'never'",
+]

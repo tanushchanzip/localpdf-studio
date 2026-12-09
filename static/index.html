@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LocalPDF Studio — Offline GPU PDF &amp; Document IDE</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem("localpdf_theme");
+        if (t === "light" || t === "dark") {
+          document.documentElement.setAttribute("data-theme", t);
+        }
+      } catch (_) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+
+<body>
+  <!-- TOP TITLE BAR (36px) -->
+  <header class="titlebar" id="titlebar">
+    <div class="titlebar-left">
+      <button type="button" class="title-brand" id="brandBtn" title="Focus Tools Explorer">
+        <svg class="brand-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter">
+          <path d="M14 2H6v20h12V8z" />
+          <path d="M14 2v6h6" />
+          <path d="M9 14h6" />
+          <path d="M9 17h4" />
+        </svg>
+        <span class="brand-title">LocalPDF</span>
+        <span class="brand-badge">STUDIO</span>
+      </button>
+
+      <div class="title-sep"></div>
+
+      <button type="button" class="title-icon-btn" id="toggleSidebarBtn" title="Toggle Left Sidebar (Ctrl+B)" aria-label="Toggle Left Sidebar">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+          <rect x="3" y="3" width="18" height="18" rx="1" />
+          <line x1="9" y1="3" x2="9" y2="21" />
+        </svg>
+      </button>
+      <button type="button" class="title-icon-btn" id="toggleConsoleBtn" title="Toggle Output Console (Ctrl+`)" aria-label="Toggle Output Console">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+          <rect x="3" y="3" width="18" height="18" rx="1" />
+          <line x1="3" y1="15" x2="21" y2="15" />
+        </svg>
+      </button>
+      <button type="button" class="title-icon-btn" id="togglePropsBtn" title="Toggle Properties Panel" aria-label="Toggle Properties Panel">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+          <rect x="3" y="3" width="18" height="18" rx="1" />
+          <line x1="15" y1="3" x2="15" y2="21" />
+        </svg>
+      </button>
+    </div>
+
+    <div class="titlebar-center">
+      <button type="button" class="cmd-trigger" id="cmdPaletteTrigger" title="Open Command Palette (Ctrl+K)">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <circle cx="11" cy="11" r="7" />
+          <line x1="21" y1="21" x2="16.65" y2="16.65" />
+        </svg>
+        <span class="cmd-trigger-text">LocalPDF Workbench — Search tools &amp; commands</span>
+        <span class="kbd-group"><kbd>Ctrl</kbd><kbd>K</kbd></span>
+      </button>
+    </div>
+
+    <div class="titlebar-right">
+      <div class="workspace-pill" id="activeWorkspaceBadge" title="Active workspace file and tool">
+        <span class="mono-dim">ws:</span>
+        <span id="activeWorkspaceText">compress (no file)</span>
+      </div>
+
+      <button type="button" class="hw-pill" id="gpuPill" title="Hardware Accelerator Status">
+        <span class="status-dot"></span>
+        <span id="gpuPillText">Probing GPU...</span>
+      </button>
+
+      <button type="button" class="mcp-pill" id="mcpHeaderPill" title="Open MCP Linkage Panel">
+        <span class="status-dot"></span>
+        <span id="mcpHeaderText">MCP</span>
+      </button>
+
+      <button type="button" class="theme-toggle-btn" id="themeToggleBtn" title="Switch Dark / Light IDE Theme">
+        <svg id="themeIconSun" class="hidden" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <circle cx="12" cy="12" r="4" />
+          <line x1="12" y1="2" x2="12" y2="4" />
+          <line x1="12" y1="20" x2="12" y2="22" />
+          <line x1="4.93" y1="4.93" x2="6.34" y2="6.34" />
+          <line x1="17.66" y1="17.66" x2="19.07" y2="19.07" />
+          <line x1="2" y1="12" x2="4" y2="12" />
+          <line x1="20" y1="12" x2="22" y2="12" />
+          <line x1="4.93" y1="19.07" x2="6.34" y2="17.66" />
+          <line x1="17.66" y1="6.34" x2="19.07" y2="4.93" />
+        </svg>
+        <svg id="themeIconMoon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+        </svg>
+        <span id="themeToggleLabel">Dark</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN WORKBENCH -->
+  <div class="workbench" id="workbench">
+    <!-- LEFT ACTIVITY BAR (46px) -->
+    <nav class="activity-bar" aria-label="Primary Views">
+      <div class="activity-group">
+        <button type="button" class="activity-btn active" data-sidebar="explorer" title="Tools Explorer (Ctrl+Shift+E)">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+            <path d="M3 6h6l2 2h10v11H3z" />
+            <path d="M3 10h18" />
+          </svg>
+        </button>
+        <button type="button" class="activity-btn" data-sidebar="inspector" title="PDF Inspector &amp; Outline">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+            <path d="M14 2H6v20h12V8z" />
+            <path d="M14 2v6h6" />
+            <line x1="9" y1="12" x2="15" y2="12" />
+            <line x1="9" y1="16" x2="13" y2="16" />
+          </svg>
+        </button>
+        <button type="button" class="activity-btn" data-sidebar="mcp" title="MCP Server Linkage &amp; Configs">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+            <circle cx="6" cy="12" r="3" />
+            <circle cx="18" cy="6" r="3" />
+            <circle cx="18" cy="18" r="3" />
+            <line x1="8.7" y1="10.7" x2="15.3" y2="7.3" />
+            <line x1="8.7" y1="13.3" x2="15.3" y2="16.7" />
+          </svg>
+        </button>
+        <button type="button" class="activity-btn" data-sidebar="history" title="Batch Queue &amp; Run History">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+            <circle cx="12" cy="12" r="9" />
+            <polyline points="12 7 12 12 15.5 14" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="activity-group activity-bottom">
+        <button type="button" class="activity-btn" id="activityOpenFileBtn" title="Open Local File (Ctrl+O)">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+            <path d="M21 15v4a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-4" />
+            <polyline points="17 8 12 3 7 8" />
+            <line x1="12" y1="3" x2="12" y2="15" />
+          </svg>
+        </button>
+        <button type="button" class="activity-btn" id="activityCmdBtn" title="Command Palette (Ctrl+K)">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+            <polyline points="4 17 10 11 4 5" />
+            <line x1="12" y1="19" x2="20" y2="19" />
+          </svg>
+        </button>
+      </div>
+    </nav>
+
+    <!-- LEFT SIDEBAR (~252px) -->
+    <aside class="left-sidebar" id="leftSidebar">
+      <div class="sidebar-header">
+        <span class="sidebar-title" id="leftSidebarTitle">EXPLORER</span>
+        <div class="sidebar-header-actions">
+          <button type="button" class="icon-mini-btn" id="collapseSidebarBtn" title="Collapse Sidebar (Ctrl+B)">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <polyline points="15 18 9 12 15 6" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- VIEW: EXPLORER -->
+      <div class="sidebar-panel" id="sidebar-explorer">
+        <div class="sidebar-search-row">
+          <input type="text" class="ide-input-sm" id="toolTreeFilter" placeholder="Filter tools..." autocomplete="off" />
+        </div>
+
+        <div class="tree-section" id="workspaceFilesSection">
+          <div class="tree-section-head" data-collapse-target="workspaceFileTree">
+            <svg class="chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="6 9 12 15 18 9" />
+            </svg>
+            <span>STAGED FILES</span>
+            <span class="tree-count" id="stagedFilesCount">0</span>
+          </div>
+          <div class="tree-section-body" id="workspaceFileTree">
+            <div class="tree-empty">No files staged. Click Open or drop files.</div>
+          </div>
+        </div>
+
+        <div id="toolTreeContainer" class="tool-tree-container"></div>
+      </div>
+
+      <!-- VIEW: DOCUMENT INSPECTOR -->
+      <div class="sidebar-panel hidden" id="sidebar-inspector">
+        <div class="sidebar-toolbar">
+          <button type="button" class="btn-ide-sm" id="inspectRunBtn">Inspect Staged</button>
+          <button type="button" class="btn-ide-sm" id="inspectOpenTabBtn">Open Tab</button>
+        </div>
+        <div id="inspectorSidebarContent" class="sidebar-scroll">
+          <div class="sidebar-placeholder">Stage a PDF file to inspect metadata, dimensions, outline, and encryption state.</div>
+        </div>
+      </div>
+
+      <!-- VIEW: MCP LINKAGE -->
+      <div class="sidebar-panel hidden" id="sidebar-mcp">
+        <div class="sidebar-toolbar">
+          <button type="button" class="btn-ide-sm" id="mcpRefreshBtn">Refresh</button>
+          <button type="button" class="btn-ide-sm" id="mcpOpenConfigTabBtn">Config JSON</button>
+        </div>
+        <div id="mcpSidebarContent" class="sidebar-scroll">
+          <div class="sidebar-placeholder">Querying /api/mcp/info...</div>
+        </div>
+      </div>
+
+      <!-- VIEW: BATCH / HISTORY -->
+      <div class="sidebar-panel hidden" id="sidebar-history">
+        <div class="sidebar-toolbar">
+          <button type="button" class="btn-ide-accent-sm" id="openBatchToolBtn">Batch Tool</button>
+          <span class="mono-dim" id="historyCountLabel">0 runs</span>
+          <button type="button" class="btn-ide-sm" id="clearHistoryBtn">Clear</button>
+        </div>
+        <div id="historySidebarContent" class="sidebar-scroll">
+          <div class="sidebar-placeholder">Executed jobs, byte savings, and artifacts appear here.</div>
+        </div>
+      </div>
+    </aside>
+
+    <div class="resize-handle-v" id="leftResizeHandle" title="Resize Sidebar"></div>
+
+    <!-- CENTER WORKSPACE -->
+    <main class="center-column" id="centerColumn">
+      <!-- EDITOR TAB BAR -->
+      <div class="editor-tabs-bar" id="editorTabsBar">
+        <div class="editor-tabs" id="editorTabs" role="tablist"></div>
+        <div class="editor-tab-actions">
+          <button type="button" class="icon-mini-btn" id="compareBuffersBtn" title="Diff Two Open Buffers">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+              <rect x="3" y="4" width="8" height="16" />
+              <rect x="13" y="4" width="8" height="16" />
+            </svg>
+          </button>
+          <button type="button" class="icon-mini-btn" id="openInspectorFromBarBtn" title="Inspect Active PDF">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+              <circle cx="11" cy="11" r="7" />
+              <line x1="21" y1="21" x2="16.65" y2="16.65" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- FILE STAGING TOOLBAR -->
+      <div class="file-staging-bar" id="fileStagingBar">
+        <input id="fileInput" type="file" hidden />
+        <input id="fileInputB" type="file" hidden />
+        <div class="staging-actions">
+          <button type="button" class="btn-ide-accent-sm" id="openFileBtn" title="Open local file(s) (Ctrl+O)">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M13 2H6v20h12V9z" />
+              <path d="M13 2v7h7" />
+            </svg>
+            <span>Open File</span>
+          </button>
+          <button type="button" class="btn-ide-sm hidden" id="addMoreBtn">+ Add</button>
+          <button type="button" class="btn-ide-sm hidden" id="clearFilesBtn">Clear</button>
+        </div>
+        <div class="staged-files-strip" id="stagedFilesStrip">
+          <span class="staging-hint" id="stagingHint">Drop local files anywhere in the editor or press Ctrl+O — 0 MB limit</span>
+        </div>
+      </div>
+
+      <!-- MAIN EDITOR CANVAS -->
+      <div class="editor-canvas" id="editorCanvas">
+        <!-- TAB PANEL: TOOL WORKSPACE / PREVIEW / ORGANIZER -->
+        <section class="tab-panel" id="tabPanelTool">
+          <!-- Empty state when no files staged -->
+          <div class="empty-workspace" id="emptyWorkspaceState">
+            <div class="empty-box" id="dropzone">
+              <div class="empty-box-header">
+                <span class="mono-tag" id="emptyAcceptTag">.PDF</span>
+                <span class="empty-tool-name" id="emptyToolName">Compress PDF</span>
+              </div>
+              <div class="empty-box-body">
+                <svg class="empty-icon" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                  <path d="M21 15v4a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-4" />
+                  <polyline points="17 8 12 3 7 8" />
+                  <line x1="12" y1="3" x2="12" y2="15" />
+                </svg>
+                <div class="empty-prompt" id="dropPrompt">Drop local file here or click to open</div>
+                <div class="empty-sub" id="dropHint">100% local processing — zero upload cap — streams directly to local engine</div>
+                <div class="empty-actions">
+                  <button type="button" class="btn-ide-primary" id="selectFilesBtn">Browse Local Files</button>
+                </div>
+              </div>
+              <div class="empty-shortcuts">
+                <span><kbd>Ctrl</kbd><kbd>O</kbd> Open File</span>
+                <span><kbd>Ctrl</kbd><kbd>K</kbd> Command Palette</span>
+                <span><kbd>Ctrl</kbd><kbd>Enter</kbd> Run Tool</span>
+                <span><kbd>Ctrl</kbd><kbd>`</kbd> Console</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Multi-file list view (merge, images-to-pdf, batch) -->
+          <div class="multi-file-pane hidden" id="stagedMultiListWrap">
+            <div class="pane-toolbar">
+              <span class="pane-title" id="fileListTitle">INPUT QUEUE</span>
+              <span class="mono-dim" id="multiFileSummary">0 files</span>
+            </div>
+            <div class="file-table-wrap">
+              <table class="ide-table">
+                <thead>
+                  <tr>
+                    <th style="width:42px">#</th>
+                    <th>Filename</th>
+                    <th style="width:96px">Size</th>
+                    <th style="width:90px">Type</th>
+                    <th style="width:120px;text-align:right">Order / Action</th>
+                  </tr>
+                </thead>
+                <tbody id="fileList"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Visual Page Organizer Grid -->
+          <div class="organizer-pane hidden" id="organizerWrap">
+            <div class="pane-toolbar">
+              <div class="pane-toolbar-left">
+                <span class="pane-title">PAGE ORGANIZER GRID</span>
+                <span class="mono-badge" id="organizerStatus">Waiting for PDF...</span>
+              </div>
+              <div class="pane-toolbar-right">
+                <label class="inline-range-label">
+                  <span>Size</span>
+                  <input type="range" id="organizerZoomSlider" min="110" max="220" value="145" />
+                </label>
+                <button type="button" class="btn-ide-sm" id="organizerRotateAllBtn" title="Rotate all pages 90°">Rotate All +90°</button>
+                <button type="button" class="btn-ide-sm" id="organizerResetBtn">Reset Order</button>
+              </div>
+            </div>
+            <div id="pageGrid" class="page-grid"></div>
+          </div>
+
+          <!-- Embedded PDF / Image Preview -->
+          <div class="pdf-preview-pane hidden" id="pdfPreviewWrap">
+            <div class="pane-toolbar">
+              <div class="pane-toolbar-left">
+                <span class="pane-title" id="pdfPreviewTitle">DOCUMENT VIEWPORT</span>
+                <span class="mono-badge" id="pdfPreviewMeta">—</span>
+              </div>
+              <div class="pane-toolbar-right">
+                <div class="seg-control" id="pdfPreviewModeSeg">
+                  <button type="button" class="seg-btn active" data-preview-mode="pages">Page Raster</button>
+                  <button type="button" class="seg-btn" data-preview-mode="iframe">Native PDF</button>
+                </div>
+                <select class="ide-select-sm" id="pdfPreviewZoom">
+                  <option value="560">75%</option>
+                  <option value="760" selected>100%</option>
+                  <option value="980">130%</option>
+                </select>
+                <button type="button" class="btn-ide-sm" id="pdfPreviewInspectBtn">Inspect</button>
+              </div>
+            </div>
+            <div class="pdf-preview-body" id="pdfPreviewBody">
+              <div id="pdfRasterContainer" class="pdf-raster-container"></div>
+              <iframe id="pdfNativeFrame" class="pdf-native-frame hidden" title="Native PDF Preview"></iframe>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB PANEL: LINE-NUMBERED CODE / MARKDOWN BUFFER -->
+        <section class="tab-panel hidden" id="tabPanelBuffer">
+          <div class="pane-toolbar" id="bufferToolbar">
+            <div class="pane-toolbar-left">
+              <span class="mono-tag" id="bufferLangTag">MD</span>
+              <span class="pane-title" id="bufferFileTitle">output.md</span>
+              <span class="mono-badge" id="bufferEngineBadge"></span>
+            </div>
+            <div class="pane-toolbar-right">
+              <div class="buffer-metrics" id="bufferMetrics">
+                <span class="metric-chip" id="metricO200k" title="OpenAI o200k_base BPE tokens">o200k: 0</span>
+                <span class="metric-chip" id="metricCl100k" title="OpenAI cl100k_base BPE tokens">cl100k: 0</span>
+                <span class="metric-chip" id="metricWords">0 words</span>
+                <span class="metric-chip" id="metricLines">0 lines</span>
+              </div>
+              <div class="seg-control" id="bufferViewSeg">
+                <button type="button" class="seg-btn active" data-buf-view="source">Source</button>
+                <button type="button" class="seg-btn" data-buf-view="rendered">Rendered</button>
+              </div>
+              <button type="button" class="btn-ide-sm" id="bufferWrapBtn" title="Toggle Word Wrap">Wrap: Off</button>
+              <button type="button" class="btn-ide-sm" id="copyMdBtn">Copy</button>
+              <button type="button" class="btn-ide-sm" id="downloadBufferBtn">Save</button>
+            </div>
+          </div>
+
+          <div class="code-editor-shell" id="bufferCodeWrap">
+            <div class="code-gutter" id="bufferGutter" aria-hidden="true">1</div>
+            <textarea id="bufferEditor" class="code-textarea" spellcheck="false" wrap="off"></textarea>
+          </div>
+          <div class="markdown-rendered-view hidden" id="bufferMarkdownView"></div>
+        </section>
+
+        <!-- TAB PANEL: SIDE-BY-SIDE DIFF VIEW -->
+        <section class="tab-panel hidden" id="tabPanelDiff">
+          <div class="pane-toolbar" id="diffToolbar">
+            <div class="pane-toolbar-left">
+              <span class="mono-tag">DIFF</span>
+              <span class="pane-title" id="diffTitle">Side-by-Side Comparison</span>
+              <span class="mono-badge" id="diffSummaryBadge">0 changes</span>
+            </div>
+            <div class="pane-toolbar-right">
+              <label class="checkbox-row hidden" id="diffChangedOnlyWrap" style="font-size:11px">
+                <input type="checkbox" id="diffChangedOnlyChk" /> <span>Changed only</span>
+              </label>
+              <div class="seg-control" id="diffModeSeg">
+                <button type="button" class="seg-btn active" data-diff-mode="split">Side-by-Side</button>
+                <button type="button" class="seg-btn" data-diff-mode="unified">Unified</button>
+              </div>
+              <button type="button" class="btn-ide-sm hidden" id="diffExportPdfBtn">Export PDF</button>
+              <button type="button" class="btn-ide-sm hidden" id="diffExportMdBtn">Export .md</button>
+            </div>
+          </div>
+          <div class="diff-container" id="diffContainer"></div>
+        </section>
+
+        <!-- TAB PANEL: JSON / MCP SCHEMA & CONFIG VIEWER -->
+        <section class="tab-panel hidden" id="tabPanelJson">
+          <div class="pane-toolbar" id="jsonToolbar">
+            <div class="pane-toolbar-left">
+              <span class="mono-tag">JSON</span>
+              <span class="pane-title" id="jsonTabTitle">mcp_config.json</span>
+            </div>
+            <div class="pane-toolbar-right">
+              <div class="seg-control" id="jsonClientTabs"></div>
+              <button type="button" class="btn-ide-sm" id="copyJsonBtn">Copy JSON</button>
+              <button type="button" class="btn-ide-sm" id="downloadJsonBtn">Save .json</button>
+            </div>
+          </div>
+          <div class="code-editor-shell" id="jsonCodeWrap">
+            <div class="code-gutter" id="jsonGutter" aria-hidden="true">1</div>
+            <pre id="jsonViewerCode" class="code-pre"></pre>
+          </div>
+        </section>
+
+        <!-- TAB PANEL: FULL DOCUMENT INSPECTOR -->
+        <section class="tab-panel hidden" id="tabPanelInspect">
+          <div class="pane-toolbar">
+            <div class="pane-toolbar-left">
+              <span class="mono-tag">INSPECT</span>
+              <span class="pane-title" id="inspectTabTitle">Document Structure &amp; Metadata</span>
+            </div>
+            <div class="pane-toolbar-right">
+              <button type="button" class="btn-ide-sm" id="inspectExportBmJsonBtn">Bookmarks JSON</button>
+              <button type="button" class="btn-ide-sm" id="inspectExportBmMdBtn">Bookmarks .md</button>
+              <button type="button" class="btn-ide-sm" id="inspectSanitizeBtn">Sanitize PDF</button>
+              <button type="button" class="btn-ide-sm" id="inspectRefreshTabBtn">Re-inspect</button>
+              <button type="button" class="btn-ide-sm" id="copyInspectJsonBtn">Copy JSON</button>
+            </div>
+          </div>
+          <div class="inspect-full-container" id="inspectFullContainer"></div>
+        </section>
+      </div>
+
+      <div class="resize-handle-h" id="consoleResizeHandle" title="Resize Output Console"></div>
+
+      <!-- BOTTOM COLLAPSIBLE TERMINAL / OUTPUT CONSOLE -->
+      <section class="bottom-console" id="bottomConsole">
+        <div class="console-header">
+          <div class="console-tabs">
+            <button type="button" class="console-tab active" data-console="all">OUTPUT</button>
+            <button type="button" class="console-tab" data-console="sse">SSE STREAM</button>
+            <button type="button" class="console-tab" data-console="err">PROBLEMS <span class="count-pill hidden" id="errCountPill">0</span></button>
+          </div>
+
+          <div class="console-sse-mini hidden" id="consoleProgressMini">
+            <span class="sse-dot"></span>
+            <span id="consoleProgressLabel">Idle</span>
+            <div class="mini-progress-track">
+              <div class="mini-progress-fill" id="consoleProgressFill"></div>
+            </div>
+            <span class="mono-dim" id="consoleProgressPct">0%</span>
+          </div>
+
+          <div class="console-actions">
+            <button type="button" class="icon-mini-btn" id="clearConsoleBtn" title="Clear Console">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <circle cx="12" cy="12" r="9" />
+                <line x1="8" y1="8" x2="16" y2="16" />
+              </svg>
+            </button>
+            <button type="button" class="icon-mini-btn" id="collapseConsoleBtn" title="Collapse Console (Ctrl+`)">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <polyline points="6 9 12 15 18 9" />
+              </svg>
+            </button>
+          </div>
+        </div>
+        <div class="console-body" id="consoleLogList"></div>
+      </section>
+    </main>
+
+    <div class="resize-handle-v" id="rightResizeHandle" title="Resize Properties Panel"></div>
+
+    <!-- RIGHT PROPERTIES / INSPECTOR PANEL (310px) -->
+    <aside class="right-panel" id="rightPanel">
+      <div class="sidebar-header">
+        <span class="sidebar-title">PROPERTIES</span>
+        <div class="sidebar-header-actions">
+          <span class="mono-tag" id="propToolIdBadge">compress</span>
+          <button type="button" class="icon-mini-btn" id="collapsePropsBtn" title="Collapse Properties Panel">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <polyline points="9 18 15 12 9 6" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="right-panel-scroll">
+        <div class="prop-tool-header">
+          <div class="prop-tool-title-row">
+            <h2 id="toolTitle">Compress PDF</h2>
+            <span class="hw-tag hidden" id="propToolTag">GPU</span>
+          </div>
+          <p id="toolSubtitle" class="prop-tool-desc">Shrink PDF size with OpenCL image downsampling and stream packing.</p>
+          <div class="prop-tool-endpoint mono-dim" id="propToolEndpoint">POST /api/compress</div>
+        </div>
+
+        <div class="prop-section">
+          <div class="prop-section-label">PARAMETERS</div>
+          <div id="optionsContainer" class="options-container"></div>
+        </div>
+
+        <div id="progressWrap" class="progress-wrap hidden">
+          <div class="progress-header">
+            <span id="progressText">Processing...</span>
+            <span id="progressPercent" class="progress-percent">0%</span>
+          </div>
+          <div class="progress-bar-bg">
+            <div id="progressBar" class="progress-bar-fill"></div>
+          </div>
+        </div>
+
+        <div id="errorBox" class="error-box hidden"></div>
+
+        <div class="prop-action-row">
+          <button type="button" id="runBtn" class="btn-ide-primary btn-run" disabled>
+            <span>Compress PDF</span>
+            <kbd class="kbd-on-accent">Ctrl+Enter</kbd>
+          </button>
+          <button type="button" id="resetOptsBtn" class="btn-ide-sm" title="Reset Tool Options">Reset</button>
+        </div>
+
+        <div id="resultCard" class="result-card hidden">
+          <div class="result-header">
+            <span class="result-badge">OUTPUT ARTIFACT</span>
+            <span class="mono-dim" id="resultElapsedPill"></span>
+          </div>
+          <div class="result-stats" id="resultStats"></div>
+          <div class="result-actions">
+            <a id="downloadLink" class="btn-ide-success btn-download" download>Download</a>
+            <button type="button" id="openArtifactTabBtn" class="btn-ide-sm">Preview</button>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- BOTTOM STATUS BAR (24px) -->
+  <footer class="statusbar" id="statusbar">
+    <div class="status-left">
+      <button type="button" class="status-item" id="statusConnItem" title="Local FastAPI Server Health">
+        <span class="status-dot connected" id="statusConnDot"></span>
+        <span id="statusConnText">Local: Connected</span>
+      </button>
+      <button type="button" class="status-item" id="statusGpuItem" title="Click to refresh hardware probes">
+        <span id="statusGpuText">GPU: Probing...</span>
+      </button>
+      <span class="status-item" id="statusToolText">Tool: compress</span>
+      <span class="status-item" id="statusPagesText">Pages: —</span>
+      <span class="status-item hidden" id="statusTokensText">Tokens: —</span>
+    </div>
+    <div class="status-right">
+      <span class="status-item">0 MB Limit (Local Stream)</span>
+      <button type="button" class="status-item" id="statusThemeBtn" title="Toggle Theme">
+        <span id="statusThemeText">Dark IDE</span>
+      </button>
+      <button type="button" class="status-item" id="statusCmdHint">Ctrl+K Palette</button>
+    </div>
+  </footer>
+
+  <!-- COMMAND PALETTE MODAL (Ctrl+K) -->
+  <div class="cmd-palette-backdrop hidden" id="cmdPaletteBackdrop" role="dialog" aria-modal="true" aria-label="Command Palette">
+    <div class="cmd-palette-modal" id="cmdPaletteModal">
+      <div class="cmd-input-row">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <polyline points="4 17 10 11 4 5" />
+          <line x1="12" y1="19" x2="20" y2="19" />
+        </svg>
+        <input type="text" id="cmdPaletteInput" placeholder="Type a PDF tool or IDE command (e.g. markitdown, theme, mcp, compare)..." autocomplete="off" />
+        <kbd>ESC</kbd>
+      </div>
+      <div class="cmd-list" id="cmdPaletteList"></div>
+      <div class="cmd-footer">
+        <span><kbd>↑</kbd><kbd>↓</kbd> Select</span>
+        <span><kbd>Enter</kbd> Run / Switch</span>
+        <span><kbd>Esc</kbd> Close</span>
+      </div>
+    </div>
+  </div>
+
+  <script defer src="/tools-registry.js"></script>
+  <script defer src="/ide-views.js"></script>
+  <script defer src="/app.js"></script>
+</body>
+
+</html>

@@ -1,0 +1,24 @@
+{
+  "mcpServers": {
+    "localpdf-stdio": {
+      "command": "uv",
+      "args": [
+        "run",
+        "--directory",
+        "C:\\path\\to\\localpdf-studio",
+        "python",
+        "-m",
+        "app.mcp_server"
+      ]
+    },
+    "localpdf-http": {
+      "serverUrl": "http://127.0.0.1:8000/mcp",
+      "url": "http://127.0.0.1:8000/mcp",
+      "transport": "streamable-http"
+    },
+    "localpdf-sse": {
+      "url": "http://127.0.0.1:8000/mcp/sse",
+      "transport": "sse"
+    }
+  }
+}
